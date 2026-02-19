@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Attendance Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- ================= CSS ================= -->
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: "Segoe UI", sans-serif;
+            background-color: #1E3A8A;
+        }
+
+        .app {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+        }
+
+        .logo {
+            font-size: 52px;
+        }
+
+        /* Card */
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+            margin-bottom: 25px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        /* Buttons */
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        .clear-btn {
+            background: #dc2626;
+        }
+
+        .clear-btn:hover {
+            background: #b91c1c;
+        }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+            border: 2px solid black;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #1e40af;
+            color: white;
+        }
+
+        /* Status */
+        .status-ok {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-bad {
+            color: red;
+            font-weight: bold;
+        }
+
+        /* Progress Bar */
+        .progress-box {
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 18px;
+            font-size: 12px;
+            color: white;
+            line-height: 18px;
+            transition: width 0.5s ease;
+        }
+
+        .green {
+            background: #16a34a;
+        }
+
+        .red {
+            background: #dc2626;
+        }
+
+        /* Toast */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background: #111827;
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px;
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        #toast.show {
+            visibility: visible;
+        }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 20px;
+            }
+            .logo {
+                font-size: 44px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">🎒📘🧑‍🎓</div>
+        <h1>Student Attendance Management System</h1>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <!-- Input Card -->
+    <div class="card">
+        <label>Student ID</label>
+        <input type="number" id="studentId">
+
+        <label>Student Name</label>
+        <input type="text" id="studentName">
+
+        <label>Total Classes Conducted</label>
+        <input type="number" id="totalClasses">
+
+        <label>Classes Attended</label>
+        <input type="number" id="attendedClasses">
+
+        <button onclick="addStudent()">Add Student</button>
+        <button class="clear-btn" onclick="clearAllData()">Clear All Data</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Total</th>
+                    <th>Attended</th>
+                    <th>Attendance %</th>
+                    <th>Status</th>
+                    <th>Progress</th>
+                </tr>
+            </thead>
+            <tbody id="attendanceTable"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- ================= JavaScript ================= -->
+<script>
+    // Load saved data
+    window.onload = function () {
+        let data = JSON.parse(localStorage.getItem("attendanceData")) || [];
+        data.forEach(student => addRow(student));
+    };
+
+    function showToast(message) {
+        let toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.className = "show";
+        setTimeout(() => toast.className = "", 2500);
+    }
+
+    function addStudent() {
+        let id = document.getElementById("studentId").value;
+        let name = document.getElementById("studentName").value;
+        let total = Number(document.getElementById("totalClasses").value);
+        let attended = Number(document.getElementById("attendedClasses").value);
+
+        if (!id || !name || !total || !attended) {
+            showToast("PLEASE FILL ALL FIELDS");
+            return;
+        }
+
+        if (attended >= total) {
+            showToast("INVALID DATA ENTERED");
+            return;
+        }
+
+        let data = JSON.parse(localStorage.getItem("attendanceData")) || [];
+        if (data.some(s => s.id == id)) {
+            showToast("ID ALREADY EXISTS");
+            return;
+        }
+
+        let percentage = ((attended / total) * 100).toFixed(2);
+        let eligible = percentage >= 75;
+
+        let student = {
+            id,
+            name,
+            total,
+            attended,
+            percentage,
+            status: eligible ? "Eligible" : "Not Eligible",
+            statusClass: eligible ? "status-ok" : "status-bad",
+            barClass: eligible ? "green" : "red"
+        };
+
+        addRow(student);
+        data.push(student);
+        localStorage.setItem("attendanceData", JSON.stringify(data));
+
+        document.getElementById("studentId").value = "";
+        document.getElementById("studentName").value = "";
+        document.getElementById("totalClasses").value = "";
+        document.getElementById("attendedClasses").value = "";
+    }
+
+    function addRow(s) {
+        document.getElementById("attendanceTable").innerHTML += `
+            <tr>
+                <td>${s.id}</td>
+                <td>${s.name}</td>
+                <td>${s.total}</td>
+                <td>${s.attended}</td>
+                <td>${s.percentage}%</td>
+                <td class="${s.statusClass}">${s.status}</td>
+                <td>
+                    <div class="progress-box">
+                        <div class="progress-bar ${s.barClass}" style="width:${s.percentage}%">
+                            ${s.percentage}%
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function clearAllData() {
+        localStorage.removeItem("attendanceData");
+        document.getElementById("attendanceTable").innerHTML = "";
+        showToast("ALL DATA CLEARED");
+    }
+</script>
+
+</body>
+</html>
